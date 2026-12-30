@@ -1,0 +1,20 @@
+{
+  "document": "procurement_vendor_reg_002.docx",
+  "relative_path": "documents/samples/procurement_vendor_reg_002.docx",
+  "expected_domain": "procurement",
+  "expected_document_type": "vendor_registration",
+  "expected_extraction_method": "native",
+  "expected_tool": "create_vendor",
+  "required_fields": [
+    "vendor_name"
+  ],
+  "expected_fields": {
+    "vendor_name": "Orion Logistics LLP",
+    "email": "billing@orionlogistics.in",
+    "phone": "+91-8044556677",
+    "tax_id": "29AABCO1234F1Z5",
+    "address": "42 Indiranagar 100ft Rd, Bengaluru 560038",
+    "category": "Logistics & Freight",
+    "payment_terms": "Net 45"
+  }
+}

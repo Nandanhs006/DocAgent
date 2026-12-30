@@ -1,0 +1,24 @@
+{
+  "document": "finance_invoice_001.pdf",
+  "relative_path": "documents/samples/finance_invoice_001.pdf",
+  "expected_domain": "finance",
+  "expected_document_type": "invoice",
+  "expected_extraction_method": "native",
+  "expected_tool": "create_invoice",
+  "required_fields": [
+    "invoice_number",
+    "vendor",
+    "amount",
+    "currency"
+  ],
+  "expected_fields": {
+    "invoice_number": "INV-1001",
+    "vendor": "ABC Consulting Ltd",
+    "amount": 125000.0,
+    "currency": "INR",
+    "tax_amount": 19068.0,
+    "po_reference": "PO-1001",
+    "invoice_date": "2026-12-20",
+    "due_date": "2027-01-19"
+  }
+}

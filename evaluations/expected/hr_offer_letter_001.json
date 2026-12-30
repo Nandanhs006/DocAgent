@@ -1,0 +1,23 @@
+{
+  "document": "hr_offer_letter_001.pdf",
+  "relative_path": "documents/samples/hr_offer_letter_001.pdf",
+  "expected_domain": "hr_onboarding",
+  "expected_document_type": "offer_letter",
+  "expected_extraction_method": "native",
+  "expected_tool": "create_employee",
+  "required_fields": [
+    "name",
+    "email"
+  ],
+  "expected_fields": {
+    "name": "Priya Sharma",
+    "email": "priya.sharma@northstar.io",
+    "phone": "+91-9845011223",
+    "role": "Senior Backend Engineer",
+    "department": "Platform Engineering",
+    "joining_date": "2027-02-01",
+    "salary": 2400000.0,
+    "currency": "INR",
+    "location": "Bengaluru"
+  }
+}

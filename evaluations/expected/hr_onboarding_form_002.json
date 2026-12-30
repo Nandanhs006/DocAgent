@@ -1,0 +1,23 @@
+{
+  "document": "hr_onboarding_form_002.docx",
+  "relative_path": "documents/samples/hr_onboarding_form_002.docx",
+  "expected_domain": "hr_onboarding",
+  "expected_document_type": "employee_onboarding",
+  "expected_extraction_method": "native",
+  "expected_tool": "create_employee",
+  "required_fields": [
+    "name",
+    "email"
+  ],
+  "expected_fields": {
+    "name": "Aarav Mehta",
+    "email": "aarav.mehta@northstar.io",
+    "phone": "+91-9811223344",
+    "role": "Analytics Engineer",
+    "department": "Data Platform",
+    "joining_date": "2027-01-20",
+    "salary": 1850000.0,
+    "currency": "INR",
+    "location": "Hyderabad"
+  }
+}

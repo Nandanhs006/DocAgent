@@ -1,0 +1,23 @@
+{
+  "document": "procurement_po_001.pdf",
+  "relative_path": "documents/samples/procurement_po_001.pdf",
+  "expected_domain": "procurement",
+  "expected_document_type": "purchase_order",
+  "expected_extraction_method": "native",
+  "expected_tool": "create_purchase_order",
+  "required_fields": [
+    "po_number",
+    "vendor",
+    "amount",
+    "currency"
+  ],
+  "expected_fields": {
+    "po_number": "PO-1001",
+    "vendor": "Apex Cloud Hardware Pvt Ltd",
+    "amount": 85000.0,
+    "currency": "INR",
+    "po_date": "2026-12-18",
+    "delivery_date": "2027-01-10",
+    "payment_terms": "Net 30"
+  }
+}

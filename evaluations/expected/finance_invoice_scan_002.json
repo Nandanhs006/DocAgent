@@ -1,0 +1,23 @@
+{
+  "document": "finance_invoice_scan_002.pdf",
+  "relative_path": "documents/samples/finance_invoice_scan_002.pdf",
+  "expected_domain": "finance",
+  "expected_document_type": "invoice",
+  "expected_extraction_method": "textract",
+  "expected_tool": "create_invoice",
+  "required_fields": [
+    "invoice_number",
+    "vendor",
+    "amount",
+    "currency"
+  ],
+  "expected_fields": {
+    "invoice_number": "INV-2042",
+    "vendor": "Meridian Data Services",
+    "amount": 59000.0,
+    "currency": "INR",
+    "tax_amount": 9000.0,
+    "invoice_date": "2026-12-22",
+    "due_date": "2027-01-21"
+  }
+}

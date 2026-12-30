@@ -1,0 +1,23 @@
+{
+  "document": "hr_scanned_offer_003.pdf",
+  "relative_path": "documents/samples/hr_scanned_offer_003.pdf",
+  "expected_domain": "hr_onboarding",
+  "expected_document_type": "offer_letter",
+  "expected_extraction_method": "textract",
+  "expected_tool": "create_employee",
+  "required_fields": [
+    "name",
+    "email"
+  ],
+  "expected_fields": {
+    "name": "Maya Nair",
+    "email": "maya.nair@northstar.io",
+    "phone": "+91-9900112288",
+    "role": "Product Designer",
+    "department": "Design",
+    "joining_date": "2027-02-15",
+    "salary": 1600000.0,
+    "currency": "INR",
+    "location": "Pune"
+  }
+}

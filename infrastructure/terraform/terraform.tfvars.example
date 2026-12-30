@@ -1,0 +1,8 @@
+project_name       = "docagent"
+environment        = "dev"
+aws_region         = "us-east-1"
+bedrock_model_id   = "global.anthropic.claude-opus-4-8"
+vpc_id             = "vpc-xxxxxxxx"
+private_subnet_ids = ["subnet-xxxxxxxx", "subnet-yyyyyyyy"]
+db_username        = "docagent"
+db_password        = "replace-with-secrets-manager-value"

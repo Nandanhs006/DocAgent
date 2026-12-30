@@ -1,0 +1,206 @@
+[
+  {
+    "document": "hr_offer_letter_001.pdf",
+    "relative_path": "documents/samples/hr_offer_letter_001.pdf",
+    "expected_domain": "hr_onboarding",
+    "expected_document_type": "offer_letter",
+    "expected_extraction_method": "native",
+    "expected_tool": "create_employee",
+    "required_fields": [
+      "name",
+      "email"
+    ],
+    "expected_fields": {
+      "name": "Priya Sharma",
+      "email": "priya.sharma@northstar.io",
+      "phone": "+91-9845011223",
+      "role": "Senior Backend Engineer",
+      "department": "Platform Engineering",
+      "joining_date": "2027-02-01",
+      "salary": 2400000.0,
+      "currency": "INR",
+      "location": "Bengaluru"
+    }
+  },
+  {
+    "document": "hr_onboarding_form_002.docx",
+    "relative_path": "documents/samples/hr_onboarding_form_002.docx",
+    "expected_domain": "hr_onboarding",
+    "expected_document_type": "employee_onboarding",
+    "expected_extraction_method": "native",
+    "expected_tool": "create_employee",
+    "required_fields": [
+      "name",
+      "email"
+    ],
+    "expected_fields": {
+      "name": "Aarav Mehta",
+      "email": "aarav.mehta@northstar.io",
+      "phone": "+91-9811223344",
+      "role": "Analytics Engineer",
+      "department": "Data Platform",
+      "joining_date": "2027-01-20",
+      "salary": 1850000.0,
+      "currency": "INR",
+      "location": "Hyderabad"
+    }
+  },
+  {
+    "document": "hr_scanned_offer_003.pdf",
+    "relative_path": "documents/samples/hr_scanned_offer_003.pdf",
+    "expected_domain": "hr_onboarding",
+    "expected_document_type": "offer_letter",
+    "expected_extraction_method": "textract",
+    "expected_tool": "create_employee",
+    "required_fields": [
+      "name",
+      "email"
+    ],
+    "expected_fields": {
+      "name": "Maya Nair",
+      "email": "maya.nair@northstar.io",
+      "phone": "+91-9900112288",
+      "role": "Product Designer",
+      "department": "Design",
+      "joining_date": "2027-02-15",
+      "salary": 1600000.0,
+      "currency": "INR",
+      "location": "Pune"
+    }
+  },
+  {
+    "document": "procurement_po_001.pdf",
+    "relative_path": "documents/samples/procurement_po_001.pdf",
+    "expected_domain": "procurement",
+    "expected_document_type": "purchase_order",
+    "expected_extraction_method": "native",
+    "expected_tool": "create_purchase_order",
+    "required_fields": [
+      "po_number",
+      "vendor",
+      "amount",
+      "currency"
+    ],
+    "expected_fields": {
+      "po_number": "PO-1001",
+      "vendor": "Apex Cloud Hardware Pvt Ltd",
+      "amount": 85000.0,
+      "currency": "INR",
+      "po_date": "2026-12-18",
+      "delivery_date": "2027-01-10",
+      "payment_terms": "Net 30"
+    }
+  },
+  {
+    "document": "procurement_vendor_reg_002.docx",
+    "relative_path": "documents/samples/procurement_vendor_reg_002.docx",
+    "expected_domain": "procurement",
+    "expected_document_type": "vendor_registration",
+    "expected_extraction_method": "native",
+    "expected_tool": "create_vendor",
+    "required_fields": [
+      "vendor_name"
+    ],
+    "expected_fields": {
+      "vendor_name": "Orion Logistics LLP",
+      "email": "billing@orionlogistics.in",
+      "phone": "+91-8044556677",
+      "tax_id": "29AABCO1234F1Z5",
+      "address": "42 Indiranagar 100ft Rd, Bengaluru 560038",
+      "category": "Logistics & Freight",
+      "payment_terms": "Net 45"
+    }
+  },
+  {
+    "document": "procurement_po_scan_003.png",
+    "relative_path": "documents/samples/procurement_po_scan_003.png",
+    "expected_domain": "procurement",
+    "expected_document_type": "purchase_order",
+    "expected_extraction_method": "textract",
+    "expected_tool": "create_purchase_order",
+    "required_fields": [
+      "po_number",
+      "vendor",
+      "amount",
+      "currency"
+    ],
+    "expected_fields": {
+      "po_number": "PO-2048",
+      "vendor": "Vertex Office Supplies",
+      "amount": 4200.0,
+      "currency": "USD",
+      "po_date": "2026-12-21",
+      "delivery_date": "2027-01-05",
+      "payment_terms": "Net 15"
+    }
+  },
+  {
+    "document": "finance_invoice_001.pdf",
+    "relative_path": "documents/samples/finance_invoice_001.pdf",
+    "expected_domain": "finance",
+    "expected_document_type": "invoice",
+    "expected_extraction_method": "native",
+    "expected_tool": "create_invoice",
+    "required_fields": [
+      "invoice_number",
+      "vendor",
+      "amount",
+      "currency"
+    ],
+    "expected_fields": {
+      "invoice_number": "INV-1001",
+      "vendor": "ABC Consulting Ltd",
+      "amount": 125000.0,
+      "currency": "INR",
+      "tax_amount": 19068.0,
+      "po_reference": "PO-1001",
+      "invoice_date": "2026-12-20",
+      "due_date": "2027-01-19"
+    }
+  },
+  {
+    "document": "finance_invoice_scan_002.pdf",
+    "relative_path": "documents/samples/finance_invoice_scan_002.pdf",
+    "expected_domain": "finance",
+    "expected_document_type": "invoice",
+    "expected_extraction_method": "textract",
+    "expected_tool": "create_invoice",
+    "required_fields": [
+      "invoice_number",
+      "vendor",
+      "amount",
+      "currency"
+    ],
+    "expected_fields": {
+      "invoice_number": "INV-2042",
+      "vendor": "Meridian Data Services",
+      "amount": 59000.0,
+      "currency": "INR",
+      "tax_amount": 9000.0,
+      "invoice_date": "2026-12-22",
+      "due_date": "2027-01-21"
+    }
+  },
+  {
+    "document": "finance_receipt_003.png",
+    "relative_path": "documents/samples/finance_receipt_003.png",
+    "expected_domain": "finance",
+    "expected_document_type": "receipt",
+    "expected_extraction_method": "textract",
+    "expected_tool": "record_expense",
+    "required_fields": [
+      "expense_reference",
+      "vendor",
+      "amount",
+      "currency"
+    ],
+    "expected_fields": {
+      "expense_reference": "EXP-7712",
+      "vendor": "Indigo Airlines",
+      "amount": 8450.0,
+      "currency": "INR",
+      "category": "Travel",
+      "expense_date": "2026-12-23"
+    }
+  }
+]

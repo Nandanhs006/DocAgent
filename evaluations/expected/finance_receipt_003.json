@@ -1,0 +1,22 @@
+{
+  "document": "finance_receipt_003.png",
+  "relative_path": "documents/samples/finance_receipt_003.png",
+  "expected_domain": "finance",
+  "expected_document_type": "receipt",
+  "expected_extraction_method": "textract",
+  "expected_tool": "record_expense",
+  "required_fields": [
+    "expense_reference",
+    "vendor",
+    "amount",
+    "currency"
+  ],
+  "expected_fields": {
+    "expense_reference": "EXP-7712",
+    "vendor": "Indigo Airlines",
+    "amount": 8450.0,
+    "currency": "INR",
+    "category": "Travel",
+    "expense_date": "2026-12-23"
+  }
+}

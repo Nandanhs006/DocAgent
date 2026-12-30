@@ -1,0 +1,217 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-docagent}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-docagent_local_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-docagent}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infrastructure/local/init-postgres.sql:/docker-entrypoint-initdb.d/init-postgres.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-docagent}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  localstack:
+    image: localstack/localstack:3.8
+    environment:
+      SERVICES: s3,sns,sqs
+      AWS_DEFAULT_REGION: us-east-1
+      DEBUG: 0
+    ports:
+      - "4566:4566"
+    volumes:
+      - ./infrastructure/local/init-localstack.sh:/etc/localstack/init/ready.d/init-localstack.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:4566/_localstack/health | grep -q s3"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  hr-data-product:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_DIR: hr-data-product
+    environment:
+      PORT: 8011
+      HR_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-docagent}:${POSTGRES_PASSWORD:-docagent_local_dev}@postgres:5432/${POSTGRES_DB:-docagent}
+    ports:
+      - "8011:8011"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  procurement-data-product:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_DIR: procurement-data-product
+    environment:
+      PORT: 8012
+      PROCUREMENT_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-docagent}:${POSTGRES_PASSWORD:-docagent_local_dev}@postgres:5432/${POSTGRES_DB:-docagent}
+    ports:
+      - "8012:8012"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  finance-data-product:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_DIR: finance-data-product
+    environment:
+      PORT: 8013
+      FINANCE_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-docagent}:${POSTGRES_PASSWORD:-docagent_local_dev}@postgres:5432/${POSTGRES_DB:-docagent}
+    ports:
+      - "8013:8013"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  mcp-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_DIR: mcp-service
+    environment:
+      PORT: 8005
+      HR_PRODUCT_URL: http://hr-data-product:8011
+      PROCUREMENT_PRODUCT_URL: http://procurement-data-product:8012
+      FINANCE_PRODUCT_URL: http://finance-data-product:8013
+    ports:
+      - "8005:8005"
+    depends_on:
+      - hr-data-product
+      - procurement-data-product
+      - finance-data-product
+
+  evaluation-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_DIR: evaluation-service
+    environment:
+      PORT: 8004
+      LLM_MODE: ${LLM_MODE:-mock}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      BEDROCK_JUDGE_MODEL_ID: ${BEDROCK_JUDGE_MODEL_ID:-global.anthropic.claude-opus-4-8}
+    ports:
+      - "8004:8004"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8004/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  extraction-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_DIR: extraction-service
+    environment:
+      PORT: 8003
+      LLM_MODE: ${LLM_MODE:-mock}
+      AWS_REGION: ${AWS_REGION:-us-east-1}
+      BEDROCK_MODEL_ID: ${BEDROCK_MODEL_ID:-global.anthropic.claude-opus-4-8}
+      MCP_SERVICE_URL: http://mcp-service:8005
+    ports:
+      - "8003:8003"
+    depends_on:
+      - mcp-service
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8003/health || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ingestion-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_DIR: ingestion-service
+    environment:
+      PORT: 8001
+      CLOUD_MODE: localstack
+      AWS_ENDPOINT_URL: http://localstack:4566
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      S3_BUCKET: document-intelligence
+      SNS_TOPIC_ARN: arn:aws:sns:us-east-1:000000000000:document-upload-topic
+      SQS_QUEUE_URL: http://localstack:4566/000000000000/document-processing-queue
+      SQS_DLQ_URL: http://localstack:4566/000000000000/document-processing-dlq
+      STATE_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-docagent}:${POSTGRES_PASSWORD:-docagent_local_dev}@postgres:5432/${POSTGRES_DB:-docagent}
+    ports:
+      - "8001:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+
+  document-processing-service:
+    build:
+      context: .
+      dockerfile: Dockerfile.service
+      args:
+        SERVICE_DIR: document-processing-service
+    environment:
+      PORT: 8002
+      CLOUD_MODE: localstack
+      TEXTRACT_MODE: ${TEXTRACT_MODE:-mock}
+      AWS_ENDPOINT_URL: http://localstack:4566
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      S3_BUCKET: document-intelligence
+      SQS_QUEUE_NAME: document-processing-queue
+      SQS_QUEUE_URL: http://localstack:4566/000000000000/document-processing-queue
+      SQS_DLQ_NAME: document-processing-dlq
+      SQS_DLQ_URL: http://localstack:4566/000000000000/document-processing-dlq
+      EXTRACTION_SERVICE_URL: http://extraction-service:8003
+      EVALUATION_SERVICE_URL: http://evaluation-service:8004
+      STATE_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-docagent}:${POSTGRES_PASSWORD:-docagent_local_dev}@postgres:5432/${POSTGRES_DB:-docagent}
+      WORKER_ENABLED: "true"
+      WORKER_CONCURRENCY: 4
+    ports:
+      - "8002:8002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+      extraction-service:
+        condition: service_healthy
+      evaluation-service:
+        condition: service_healthy
+
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    environment:
+      NEXT_PUBLIC_INGESTION_API_URL: http://localhost:8001
+      NEXT_PUBLIC_MCP_API_URL: http://localhost:8005
+      NEXT_PUBLIC_HR_API_URL: http://localhost:8011
+      NEXT_PUBLIC_PROCUREMENT_API_URL: http://localhost:8012
+      NEXT_PUBLIC_FINANCE_API_URL: http://localhost:8013
+    ports:
+      - "3000:3000"
+    depends_on:
+      - ingestion-service
+
+volumes:
+  pgdata:
