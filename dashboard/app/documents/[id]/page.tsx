@@ -3,14 +3,22 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, CheckCircle2, XCircle, Clock } from "lucide-react";
+import { ArrowLeft, Check, X, Clock, AlertCircle } from "lucide-react";
 import { API, DocumentRecord } from "@/lib/api";
+
+function sealColor(status: string) {
+  if (status === "PERSISTED") return "var(--forest)";
+  if (status.startsWith("FAILED")) return "var(--crimson)";
+  if (status === "UPLOADED" || status === "QUEUED") return "var(--ochre)";
+  return "var(--cobalt)";
+}
 
 export default function DocumentDetailPage() {
   const params = useParams<{ id: string }>();
   const docId = params?.id;
   const [doc, setDoc] = useState<DocumentRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [showRawJson, setShowRawJson] = useState(false);
 
   useEffect(() => {
     if (!docId) return;
@@ -39,11 +47,14 @@ export default function DocumentDetailPage() {
   if (error) {
     return (
       <div className="shell">
-        <Link href="/" className="btn" style={{ marginBottom: 16 }}>
-          <ArrowLeft size={14} /> Back
+        <Link href="/" className="btn btn-sm" style={{ marginBottom: 18 }}>
+          <ArrowLeft size={13} /> Back to desk
         </Link>
-        <div className="card" style={{ color: "var(--rose)" }}>
-          Error loading {docId}: {error}
+        <div className="alert-banner">
+          <AlertCircle size={16} />
+          <span>
+            Could not load <span className="mono">{docId}</span>: {error}
+          </span>
         </div>
       </div>
     );
@@ -52,8 +63,8 @@ export default function DocumentDetailPage() {
   if (!doc) {
     return (
       <div className="shell">
-        <div className="card" style={{ color: "var(--muted)" }}>
-          Loading document trace...
+        <div className="card" style={{ color: "var(--ink-muted)" }}>
+          Pulling routing slip...
         </div>
       </div>
     );
@@ -62,13 +73,17 @@ export default function DocumentDetailPage() {
   const reached = new Set(doc.status_history.map((h) => h.status));
   const stages = [
     {
-      label: "1. S3 / SNS / SQS",
-      detail: doc.source_uri,
+      index: "Step 01",
+      label: "S3 / SNS / SQS",
+      detail: doc.source_uri || "queued",
       state: reached.has("QUEUED") || reached.has("UPLOADED") ? "done" : "pending",
     },
     {
-      label: "2. Extraction",
-      detail: doc.extraction_method ? `${doc.extraction_method} (${doc.page_count ?? 1}p)` : "waiting",
+      index: "Step 02",
+      label: "Extraction",
+      detail: doc.extraction_method
+        ? `${doc.extraction_method} (${doc.page_count ?? 1}p)`
+        : "waiting",
       state:
         doc.status === "FAILED_EXTRACTION"
           ? "failed"
@@ -79,15 +94,21 @@ export default function DocumentDetailPage() {
           : "pending",
     },
     {
-      label: "3. Claude Opus 4.8",
+      index: "Step 03",
+      label: "Claude Opus 4.8",
       detail: doc.domain ? `${doc.domain} / ${doc.document_type}` : "waiting",
-      state: reached.has("STRUCTURED") ? "done" : reached.has("CLASSIFIED") ? "active" : "pending",
+      state: reached.has("STRUCTURED")
+        ? "done"
+        : reached.has("CLASSIFIED")
+        ? "active"
+        : "pending",
     },
     {
-      label: "4. Eval & Judge",
+      index: "Step 04",
+      label: "Eval & Judge",
       detail:
         typeof doc.evaluation_score === "number"
-          ? `${(doc.evaluation_score * 100).toFixed(1)}% (${doc.evaluation_passed ? "PASS" : "FAIL"})`
+          ? `${(doc.evaluation_score * 100).toFixed(1)}% · ${doc.evaluation_passed ? "PASS" : "FAIL"}`
           : "waiting",
       state:
         doc.status === "FAILED_VALIDATION"
@@ -97,15 +118,17 @@ export default function DocumentDetailPage() {
           : "pending",
     },
     {
-      label: "5. MCP Tool",
+      index: "Step 05",
+      label: "MCP Router",
       detail: doc.selected_mcp_tool || "waiting",
       state:
         doc.status === "FAILED_MCP" ? "failed" : reached.has("MCP_ROUTED") ? "done" : "pending",
     },
     {
-      label: "6. Data Product",
+      index: "Step 06",
+      label: "Data Product",
       detail: doc.downstream_record_id
-        ? `${doc.target_data_product} (${doc.downstream_record_id})`
+        ? `${doc.target_data_product} -> ${doc.downstream_record_id}`
         : doc.target_data_product || "waiting",
       state:
         doc.status === "PERSISTED"
@@ -116,110 +139,202 @@ export default function DocumentDetailPage() {
     },
   ];
 
+  const entries = Object.entries(doc.extracted_data || {});
+  const judgeIssues = doc.evaluation_details?.judge?.issues || [];
+
   return (
     <div className="shell">
-      <div className="topbar">
+      <div className="docket-head">
         <div>
-          <Link href="/" className="btn" style={{ marginBottom: 10 }}>
-            <ArrowLeft size={14} /> Dashboard
+          <Link href="/" className="btn btn-sm btn-ghost">
+            <ArrowLeft size={13} /> Back to intake ledger
           </Link>
-          <h1 style={{ fontSize: 20, marginTop: 6 }}>{doc.filename}</h1>
-          <p className="mono" style={{ fontSize: 12, color: "var(--muted)", marginTop: 4 }}>
-            correlation_id={doc.document_id} &middot; sha256={doc.content_hash.slice(0, 16)}... &middot; retries={doc.retry_count}
-          </p>
+          <h1 className="docket-title">{doc.filename}</h1>
+          <div className="docket-meta">
+            <span>id: {doc.document_id}</span>
+            <span>&middot;</span>
+            <span>sha256: {doc.content_hash.slice(0, 14)}…</span>
+            <span>&middot;</span>
+            <span>attempts: {doc.retry_count + 1}</span>
+            {doc.extraction_method && (
+              <>
+                <span>&middot;</span>
+                <span>parser: {doc.extraction_method}</span>
+              </>
+            )}
+          </div>
         </div>
-        <span
-          className={`badge ${
-            doc.status === "PERSISTED"
-              ? "badge-green"
-              : doc.status.startsWith("FAILED")
-              ? "badge-rose"
-              : "badge-blue"
-          }`}
-          style={{ fontSize: 13, padding: "6px 12px" }}
+        <div
+          className="seal-large"
+          style={{ color: sealColor(doc.status), marginTop: 10 }}
         >
           {doc.status}
-        </span>
+        </div>
       </div>
 
-      <div className="flow">
+      <section className="flow-rail" aria-label="Pipeline trace">
         {stages.map((st) => (
-          <div key={st.label} className={`flow-step ${st.state}`}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-              <span style={{ fontSize: 12, fontWeight: 700 }}>{st.label}</span>
-              {st.state === "done" && <CheckCircle2 size={15} color="var(--green)" />}
-              {st.state === "failed" && <XCircle size={15} color="var(--rose)" />}
+          <div key={st.index} className={`flow-step ${st.state}`}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+              <span className="flow-index">{st.index}</span>
+              {st.state === "done" && <Check size={14} color="var(--forest)" strokeWidth={2.5} />}
+              {st.state === "failed" && <X size={14} color="var(--crimson)" strokeWidth={2.5} />}
               {(st.state === "active" || st.state === "pending") && (
-                <Clock size={15} color="var(--muted)" />
+                <Clock size={13} color="var(--ink-muted)" />
               )}
             </div>
-            <div className="mono" style={{ fontSize: 11, color: "var(--muted)", wordBreak: "break-all" }}>
-              {st.detail}
-            </div>
+            <div className="flow-label">{st.label}</div>
+            <div className="flow-detail">{st.detail}</div>
           </div>
         ))}
-      </div>
+      </section>
 
       {doc.error_message && (
-        <div className="card" style={{ borderColor: "var(--rose)", marginBottom: 16 }}>
-          <div className="section-title" style={{ color: "var(--rose)" }}>
-            Error Details
-          </div>
-          <div className="mono" style={{ fontSize: 12 }}>
-            {doc.error_message}
+        <div className="alert-banner">
+          <AlertCircle size={16} />
+          <div>
+            <strong>Pipeline halted:</strong>{" "}
+            <span className="mono">{doc.error_message}</span>
           </div>
         </div>
       )}
 
       <div className="detail-grid">
         <div className="card">
-          <div className="section-title">Extracted Structured Data</div>
-          <pre>{JSON.stringify(doc.extracted_data, null, 2)}</pre>
-          <div className="section-title" style={{ marginTop: 14 }}>
-            Model Metadata
+          <div className="section-header">
+            <h2 className="section-title">Extracted fields</h2>
+            <button
+              className="btn btn-sm btn-ghost"
+              onClick={() => setShowRawJson((v) => !v)}
+            >
+              {showRawJson ? "Table view" : "Raw JSON"}
+            </button>
           </div>
-          <div className="mono" style={{ fontSize: 12, color: "var(--muted)" }}>
-            model={doc.model_used || "—"} | confidence=
-            {typeof doc.confidence === "number" ? `${(doc.confidence * 100).toFixed(1)}%` : "—"}
+          {showRawJson || entries.length === 0 ? (
+            <pre>{JSON.stringify(doc.extracted_data, null, 2)}</pre>
+          ) : (
+            <table className="kv-table">
+              <tbody>
+                {entries.map(([k, v]) => (
+                  <tr key={k}>
+                    <td className="kv-key">{k}</td>
+                    <td className="kv-val">
+                      {typeof v === "object" && v !== null ? (
+                        <span className="mono" style={{ fontSize: 11 }}>
+                          {JSON.stringify(v)}
+                        </span>
+                      ) : (
+                        String(v)
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+          <div className="docket-meta" style={{ marginTop: 12 }}>
+            <span>model: {doc.model_used || "—"}</span>
+            <span>&middot;</span>
+            <span>
+              confidence:{" "}
+              {typeof doc.confidence === "number"
+                ? `${(doc.confidence * 100).toFixed(1)}%`
+                : "—"}
+            </span>
           </div>
         </div>
 
         <div className="card">
-          <div className="section-title">Evaluation &amp; Judge Output</div>
-          <pre>{JSON.stringify(doc.evaluation_details, null, 2)}</pre>
+          <div className="section-header">
+            <h2 className="section-title">Evaluation &amp; Judge</h2>
+            <span className="section-kicker">
+              {doc.evaluation_details?.judge?.judge_mode || "rubric"}
+            </span>
+          </div>
+          <table className="kv-table" style={{ marginBottom: 12 }}>
+            <tbody>
+              <tr>
+                <td className="kv-key">overall_score</td>
+                <td className="kv-val mono">
+                  {typeof doc.evaluation_score === "number"
+                    ? `${(doc.evaluation_score * 100).toFixed(1)}%`
+                    : "—"}
+                </td>
+              </tr>
+              <tr>
+                <td className="kv-key">schema_valid</td>
+                <td className="kv-val">
+                  {doc.evaluation_details?.deterministic?.schema_valid ? "Yes" : "No"}
+                </td>
+              </tr>
+              <tr>
+                <td className="kv-key">judge_verdict</td>
+                <td className="kv-val">
+                  {doc.evaluation_details?.judge?.reason || "Pending evaluation."}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          {judgeIssues.length > 0 && (
+            <ul className="issue-list">
+              {judgeIssues.map((issue, idx) => (
+                <li key={idx}>{issue}</li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <div className="card">
-          <div className="section-title">MCP Tool Response</div>
+          <div className="section-header">
+            <h2 className="section-title">MCP routing envelope</h2>
+            <span className="section-kicker">{doc.selected_mcp_tool || "—"}</span>
+          </div>
           <pre>{JSON.stringify(doc.mcp_response, null, 2)}</pre>
         </div>
 
         <div className="card">
-          <div className="section-title">Status Transition Timeline</div>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {doc.status_history.map((h, i) => (
-              <div
-                key={`${h.status}-${i}`}
-                style={{
-                  borderLeft: "2px solid var(--border)",
-                  paddingLeft: 10,
-                  fontSize: 12,
-                }}
-              >
-                <div style={{ fontWeight: 600 }}>{h.status}</div>
-                <div className="mono" style={{ color: "var(--muted)", fontSize: 11 }}>
-                  {h.timestamp}
+          <div className="section-header">
+            <h2 className="section-title">Audit log</h2>
+            <span className="section-kicker">{doc.status_history.length} events</span>
+          </div>
+          <div className="timeline">
+            {doc.status_history.map((h, i) => {
+              const cls = h.status.startsWith("FAILED")
+                ? "fail"
+                : h.status === "PERSISTED"
+                ? "ok"
+                : "";
+              return (
+                <div key={`${h.status}-${i}`} className="timeline-item">
+                  <span className={`timeline-dot ${cls}`} />
+                  <div>
+                    <div className="mono" style={{ fontWeight: 600, fontSize: 11.5 }}>
+                      {h.status}
+                    </div>
+                    <div className="mono" style={{ color: "var(--ink-muted)", fontSize: 10.5 }}>
+                      {h.timestamp}
+                    </div>
+                    {h.note && (
+                      <div style={{ fontSize: 12.5, color: "var(--ink-soft)", marginTop: 2 }}>
+                        {h.note}
+                      </div>
+                    )}
+                  </div>
                 </div>
-                {h.note && <div style={{ color: "var(--muted)", marginTop: 2 }}>{h.note}</div>}
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </div>
 
       {doc.normalized_preview && (
-        <div className="card" style={{ marginTop: 16 }}>
-          <div className="section-title">Normalized Document Preview</div>
+        <div className="card" style={{ marginTop: 18 }}>
+          <div className="section-header">
+            <h2 className="section-title">Normalized text preview</h2>
+            <span className="section-kicker">
+              {doc.extraction_method || "extracted"} output
+            </span>
+          </div>
           <pre>{doc.normalized_preview}</pre>
         </div>
       )}
